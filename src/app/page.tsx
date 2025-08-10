@@ -1,103 +1,171 @@
-import Image from "next/image";
+'use client'
+import { useState, useEffect } from 'react'
+import { Bell, CheckCircle, Clock, Smartphone } from 'lucide-react'
 
-export default function Home() {
+interface ServiceRequest {
+  _id: string
+  cube_id: string
+  table_number: number
+  request_type: string
+  status: string
+  received_at: string
+  timestamp: number
+}
+
+export default function Dashboard() {
+  const [requests, setRequests] = useState<ServiceRequest[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Fetch requests
+  const fetchRequests = async () => {
+    try {
+      const response = await fetch('http://localhost:8001/api/requests')
+      const data = await response.json()
+      setRequests(data.requests || [])
+      setLoading(false)
+    } catch (error) {
+      console.error('Failed to fetch requests:', error)
+      setLoading(false)
+    }
+  }
+
+  // Mark request as completed
+  const markCompleted = async (requestId: string) => {
+    try {
+      await fetch(`http://localhost:8001/api/requests/${requestId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed' })
+      })
+      fetchRequests() // Refresh list
+    } catch (error) {
+      console.error('Failed to update request:', error)
+    }
+  }
+
+  // Auto-refresh every 2 seconds
+  useEffect(() => {
+    fetchRequests()
+    const interval = setInterval(fetchRequests, 2000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const pendingRequests = requests.filter(r => r.status === 'pending')
+  const completedRequests = requests.filter(r => r.status === 'completed')
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="min-h-screen bg-gray-100 p-4">
+      {/* Header */}
+      <div className="bg-white rounded-lg shadow-md p-4 mb-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-gray-800">Lumi Dashboard</h1>
+          <div className="flex items-center space-x-2">
+            <Smartphone className="w-5 h-5 text-blue-500" />
+            <span className="text-sm text-gray-600">Mobile Staff View</span>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-4 mt-4">
+          <div className="bg-red-50 p-3 rounded-lg">
+            <div className="flex items-center">
+              <Bell className="w-5 h-5 text-red-500 mr-2" />
+              <span className="text-sm font-medium text-red-700">Pending</span>
+            </div>
+            <p className="text-2xl font-bold text-red-600 mt-1">{pendingRequests.length}</p>
+          </div>
+          <div className="bg-green-50 p-3 rounded-lg">
+            <div className="flex items-center">
+              <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
+              <span className="text-sm font-medium text-green-700">Completed</span>
+            </div>
+            <p className="text-2xl font-bold text-green-600 mt-1">{completedRequests.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Pending Requests */}
+      <div className="bg-white rounded-lg shadow-md p-4 mb-4">
+        <h2 className="text-lg font-semibold text-gray-800 mb-3">🔴 Active Requests</h2>
+        {loading ? (
+          <div className="text-center py-8">
+            <Clock className="w-8 h-8 animate-spin mx-auto text-gray-400" />
+            <p className="text-gray-500 mt-2">Loading requests...</p>
+          </div>
+        ) : pendingRequests.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">No pending requests</p>
+            <p className="text-sm text-gray-400 mt-1">Press cube buttons to test</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {pendingRequests.map((request) => (
+              <div key={request._id} className="border border-red-200 rounded-lg p-4 bg-red-50">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-lg text-gray-800">Table {request.table_number}</span>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        request.request_type === 'SERVICE' ? 'bg-blue-100 text-blue-800' :
+                        request.request_type === 'BILL' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-purple-100 text-purple-800'
+                      }`}>
+                        {request.request_type}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {new Date(request.received_at).toLocaleTimeString()}
+                    </p>
+                    <p className="text-xs text-gray-500">Cube: {request.cube_id}</p>
+                  </div>
+                  
+                  {/* Complete Button */}
+                  <button
+                    onClick={() => markCompleted(request._id)}
+                    className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-medium text-sm"
+                  >
+                    ✓ Complete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent Completed */}
+      <div className="bg-white rounded-lg shadow-md p-4">
+        <h2 className="text-lg font-semibold text-gray-800 mb-3">✅ Recently Completed</h2>
+        {completedRequests.slice(0, 5).length === 0 ? (
+          <p className="text-gray-500 text-center py-4">No completed requests yet</p>
+        ) : (
+          <div className="space-y-2">
+            {completedRequests.slice(0, 5).map((request) => (
+              <div key={request._id} className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <span className="font-medium text-gray-800">Table {request.table_number}</span>
+                    <span className="ml-2 text-sm text-gray-600">{request.request_type}</span>
+                  </div>
+                  <span className="text-xs text-gray-500">
+                    {new Date(request.received_at).toLocaleTimeString()}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Instructions */}
+      <div className="bg-blue-50 rounded-lg p-4 mt-4">
+        <h3 className="font-medium text-blue-800 mb-2">📱 How to Use</h3>
+        <ul className="text-sm text-blue-700 space-y-1">
+          <li>• Press buttons on Lumi cube to create requests</li>
+          <li>• Tap "Complete" when you've handled the request</li>
+          <li>• Dashboard refreshes automatically every 2 seconds</li>
+        </ul>
+      </div>
     </div>
-  );
+  )
 }
